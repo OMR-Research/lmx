@@ -10,6 +10,7 @@ from ..musicxml.attributes.sort_attributes \
 from ..musicxml.time.fractional_durations_to_actual \
     import fractional_durations_to_actual
 from ..musicxml.pitch.repair_alters import RepairAltersVisitor
+from ..musicxml.time.OnsetVisitor import OnsetVisitor
 
 
 MEASURE_ITEM_ROOTS = set([
@@ -217,13 +218,52 @@ class Decoder:
                     last_notelike = notelike_element
             else:
                 last_notelike = None
-        
+
+        # prevent backups from jumping before the start of the measure
+        self._clamp_backups(measure_element)
+
         # infer pitch alterations
         assert self._repair_alters_visitor is not None
         self._repair_alters_visitor.run_measure(measure_element)
 
         return measure_element
     
+    def _clamp_backups(self, measure_element: ET.Element):
+        """Shortens `<backup>` elements that would rewind before the start
+        of the measure, so that they land exactly on the zero onset
+        (that's what a too-long backup most likely means). Backups that
+        would end up with zero duration are removed. Expects the measure
+        to still use fractional durations."""
+        emptied_backups: List[ET.Element] = []
+
+        class _Visitor(OnsetVisitor):
+            def visit_backup(self, backup_element: ET.Element):
+                super().visit_backup(backup_element)
+                # called before the onset is advanced by the backup,
+                # so the visitor advances by the modified duration
+                duration_element = backup_element.find("duration")
+                if duration_element is None:
+                    return
+                onset = self.measure_onset.value.value
+                if Fraction(duration_element.text) <= onset:
+                    return
+                if onset == 0:
+                    # zero durations are invalid, the visitor would refuse
+                    # them, without a duration the visitor skips the element
+                    backup_element.remove(duration_element)
+                    emptied_backups.append(backup_element)
+                else:
+                    duration_element.text = str(onset)
+
+        _Visitor(record_onsets=False).run(
+            measure_element, divisions="fractional"
+        )
+
+        # removed only after the visit, because the visitor indexes
+        # into the measure for its chord look-ahead
+        for backup_element in emptied_backups:
+            measure_element.remove(backup_element)
+
     def build_trees(self, tokens: List[Token]) -> List[Tree]:
         trees: List[Tree] = []
         
