@@ -91,6 +91,7 @@ class Decoder:
 
         # process LMX
         tokens = self.lex(text)
+        tokens = self.drop_tokens_before_first_measure(tokens)
         
         self._repair_alters_visitor.run_manual(
             element=self.part_element,
@@ -137,6 +138,24 @@ class Decoder:
             tokens.append(token)
         return tokens
 
+    def drop_tokens_before_first_measure(
+        self,
+        tokens: List[Token]
+    ) -> List[Token]:
+        """Ignores all tokens before the first 'measure' token,
+        as they do not belong to any measure"""
+        first_measure_index = next(
+            (i for i, token in enumerate(tokens) if token.terminal == "measure"),
+            len(tokens)
+        )
+        if first_measure_index > 0:
+            self._error(
+                tokens[0],
+                f"Ignoring {first_measure_index} token(s) " +
+                "before the first 'measure' token."
+            )
+        return tokens[first_measure_index:]
+
     def process_system(self, tokens: List[Token]):
         """Takes all tokens produced by the recognition model"""
         measure_clusters = self.cluster_measures(tokens)
@@ -148,28 +167,19 @@ class Decoder:
     def cluster_measures(self, tokens: List[Token]) -> List[List[Token]]:
         clusters: List[List[Token]] = []
 
-        this_cluster: List[Token] = []
-        before_first_measure = True
-
-        def _flush():
-            nonlocal before_first_measure, clusters, this_cluster
-            if not before_first_measure:
-                clusters.append(this_cluster)
-            elif len(this_cluster) > 0:
-                self._error("There are tokens before the first 'measure' token.")
+        assert len(tokens) == 0 or tokens[0].terminal == "measure", \
+            "Tokens before the first 'measure' token should be dropped already"
 
         for token in tokens:
             if token.terminal == "measure":
-                _flush()
-                this_cluster = []
-                before_first_measure = False
+                clusters.append([])
                 continue
+            clusters[-1].append(token)
 
-            this_cluster.append(token)
-        
-        if len(this_cluster) > 0:
-            _flush()
-        
+        # a trailing 'measure' token without any content is ignored
+        if len(clusters) > 0 and len(clusters[-1]) == 0:
+            clusters.pop()
+
         return clusters
 
     def process_measure(self, tokens: List[Token]) -> ET.Element:
