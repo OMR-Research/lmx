@@ -229,6 +229,9 @@ class Decoder:
             else:
                 last_notelike = None
 
+        # zero durations are invalid in MusicXML
+        self._remove_zero_forwards_backups(measure_element)
+
         # prevent backups from jumping before the start of the measure
         self._clamp_backups(measure_element)
 
@@ -238,6 +241,16 @@ class Decoder:
 
         return measure_element
     
+    def _remove_zero_forwards_backups(self, measure_element: ET.Element):
+        """Removes `<forward>` and `<backup>` elements with zero duration,
+        which are produced for invalid input. Expects the measure
+        to still use fractional durations."""
+        for element in list(measure_element):
+            if element.tag not in {"forward", "backup"}:
+                continue
+            if Fraction(element.find("duration").text) == 0:
+                measure_element.remove(element)
+
     def _clamp_backups(self, measure_element: ET.Element):
         """Shortens `<backup>` elements that would rewind before the start
         of the measure, so that they land exactly on the zero onset
@@ -452,7 +465,12 @@ class Decoder:
         note_type = tree.root.terminal
         if note_type == "rest:measure":
             self._error(tree.root, "Rest measure cannot be the root of a forward/backup element.")
-            return # no duration element will be produced
+            # produce a zero duration, so that the element is well-formed
+            # (e.g. for merging), it is removed at the end of the measure
+            duration_element = ET.Element("duration", {"fractional": "yes"})
+            duration_element.text = "0"
+            element.append(duration_element)
+            return
 
         time_modification_token = self._extract_suffix(tree, TIME_MODIFICATION_TOKENS)
         self._list_unexpected_valencies(tree)

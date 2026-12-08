@@ -1,4 +1,5 @@
 from fractions import Fraction
+from io import StringIO
 import xml.etree.ElementTree as ET
 from ..lmx_decode_part import lmx_decode_part
 
@@ -54,3 +55,25 @@ class TestBackups:
         )
         assert part.find("measure/backup/duration").text == "3"
         assert part.find("measure/attributes/divisions").text == "1"
+
+    def test_rest_measure_backup_is_merged_and_removed(self):
+        # "rest:measure" is invalid as a backup, it has zero duration
+        errors = StringIO()
+        part = lmx_decode_part(
+            "measure " + self.VOICE_1 +
+            "backup rest:measure backup half backup quarter " + self.VOICE_2,
+            error_tape=errors,
+            keep_fractional_durations=True,
+        )
+        assert _backup_durations(part) == [Fraction(3)]
+        assert "Rest measure cannot be the root" in errors.getvalue()
+
+    def test_lone_rest_measure_forward_and_backup_are_removed(self):
+        errors = StringIO()
+        part = lmx_decode_part(
+            "measure " + self.VOICE_1 + "backup rest:measure " +
+            "forward rest:measure",
+            error_tape=errors,
+        )
+        assert part.find("measure/backup") is None
+        assert part.find("measure/forward") is None
