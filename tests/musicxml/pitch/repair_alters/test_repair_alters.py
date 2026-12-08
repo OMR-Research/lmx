@@ -72,3 +72,29 @@ def test_repair_works_for_piano_part():
     # in MuseScore, part only has one active key signature for all staves
     # (despite MusicXML allowing different for each; we copy MuseScore)
     strip_and_repair("piano")
+
+
+def test_notes_without_pitch_are_ignored():
+    # e.g. produced by the LMX decoder from "measure long flat"
+    part = ET.fromstring("""
+        <part>
+            <measure>
+                <attributes><divisions>1</divisions></attributes>
+                <note>
+                    <rest/>
+                    <duration>1</duration>
+                    <accidental>flat</accidental>
+                </note>
+                <note>
+                    <pitch><step>B</step><octave>4</octave></pitch>
+                    <duration>1</duration>
+                </note>
+            </measure>
+        </part>
+    """)
+    expected = copy.deepcopy(part)
+
+    repair_alters(part)
+
+    # the rest's accidental does not alter the following note
+    assert_xml_equals(given=part, expected=expected)

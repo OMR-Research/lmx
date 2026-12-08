@@ -106,6 +106,9 @@ class AccidentalMap:
                 self.map = AccidentalMap()
             
             def visit_note(self, note_element: ET.Element):
+                if note_element.find("pitch") is None:
+                    return # skip rests and other notes without pitch
+
                 accidental_element = note_element.find("accidental")
                 if accidental_element is None or accidental_element.text is None:
                     return # skip notes without accidentals
