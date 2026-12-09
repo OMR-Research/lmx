@@ -723,6 +723,7 @@ This is an attempt at modelling the linearized MusicXML by a simple grammar:
     [fermata]?
     [arpeggiate]?
     [staccato]?
+    [staccatissimo]?
     [accent]?
     [strong-accent]?
     [tenuto]?
@@ -840,6 +841,7 @@ This is an attempt at modelling the linearized MusicXML by a simple grammar:
 [fermata] = "fermata"
 [arpeggiate] = "arpeggiate"
 [staccato] = "staccato"
+[staccatissimo] = "staccatissimo"
 [accent] = "accent"
 [strong-accent] = "strong-accent"
 [tenuto] = "tenuto"
@@ -915,6 +917,7 @@ Used elements:
 <fermata>
 <arpeggiate>
 <staccato>
+<staccatissimo>
 <accent>
 <strong-accent>
 <tenuto>
@@ -985,7 +988,6 @@ Ignored notations - exist, but are too infrequent, pain to implement:
 <glissando>
 <slide>
 <fingering>
-<staccatissimo>
 <detached-legato>
 <breath-mark>
 <soft-accent>
