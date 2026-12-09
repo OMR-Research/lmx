@@ -147,7 +147,7 @@ class Pruner:
     
     def process_articulations(self, articulations: ET.Element):
         allow_children(articulations, {
-            "staccato", "accent", "strong-accent", "tenuto"
+            "staccato", "staccatissimo", "accent", "strong-accent", "tenuto"
         })
         for element in articulations:
             element.clear()

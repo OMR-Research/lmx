@@ -142,6 +142,7 @@ EXTENDED_FLAVOR_TOKENS = [
     "fermata",
     "arpeggiate",
     "staccato",
+    "staccatissimo",
     "accent",
     "strong-accent",
     "tenuto",
