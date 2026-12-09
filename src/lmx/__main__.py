@@ -48,7 +48,7 @@ from .symbolic.part_to_score import part_to_score
 
 def linearize(filename: str):
     if filename == "-":
-        input_xml = sys.stdin.readline()
+        input_xml = sys.stdin.read()
         mxl = MxlFile(ET.ElementTree(
             ET.fromstring(input_xml))
         )
@@ -79,7 +79,7 @@ def linearize(filename: str):
     if filename == "-":
         print(output_lmx)
     else:
-        with open(os.path.splitext(filename) + ".musicxml", "r") as f:
+        with open(os.path.splitext(filename)[0] + ".lmx", "w") as f:
             print(output_lmx, file=f)
 
 
@@ -104,7 +104,7 @@ def delinearize(filename: str):
     if filename == "-":
         print(output_xml)
     else:
-        with open(os.path.splitext(filename) + ".musicxml", "r") as f:
+        with open(os.path.splitext(filename)[0] + ".musicxml", "w") as f:
             print(output_xml, file=f)
 
 
